@@ -1,15 +1,18 @@
 # Temperament simulation report
 
-All 18 runs: seed=1, stress=none, loadout=mixed, cast=true, default settings,
+Historical results from `ef58864`. All 18 runs: seed=1, stress=none, loadout=mixed, cast=true, default settings,
 0..300 ticks (10 seconds). Same loadout and casting for every row.
 
-Reproduce each row from the repository root:
+To reproduce a row, use `ef58864` and run these commands from the repository root.
+The build must precede the `--no-build` run:
 
 ```powershell
+dotnet build src/Core.Sim
 dotnet run --project src/Core.Sim --no-build -- --puppets healer --loadout mixed --cast --temperament none
 ```
 
 Replace healer and none with the scenario and preset in the row.
+Building and running at HEAD gives a current comparison.
 The added `temperamentMetrics` line prints measured distances and target switches.
 
 Distances are metres, averaged over eligible agent-ticks. Intercept measures the
@@ -55,7 +58,7 @@ the moving healer's keep-distance band and the segment projection/holding path.
 Bold duo has no keep-distance samples: its shortened KeepMax can prevent initial
 eligibility under the existing action rule. It is reported as n/a, not zero.
 
-## Unchanged contracts27 failures
+## contracts27 failures at `ef58864`
 
 | Preset | Passing combinations | Failing combinations | Existing behavior |
 |---|---:|---|---|
@@ -68,13 +71,14 @@ eligibility under the existing action rule. It is reported as n/a, not zero.
 Bold/none/orbit action window: 127 spread>hold, 137 hold>spread,
 167 spread>hold, 177 hold>spread, 187 spread>hold, 197 hold>spread, all at 6m.
 The test `ExistingDistanceSettingsReproduceBoldOscillationWithoutTemperament`
-recreates identical hashes in all three stress modes using only existing distance
-configuration and zero temperament. This isolates the existing selection behavior
-from the new temperament application code.
+checks that manual distance settings with zero temperament match the bold preset's
+hash and maximum action switches in all three stress modes.
 
 Mixed/tension/healer action window: 132 intercept>waver (1.639m),
 142 waver>intercept (1.907m), 162 intercept>waver (1.101m),
 202 waver>intercept (1.937m). This is the existing low-tension utility competition,
 not a new pre-switch waver. Persistence is irrelevant with one human.
 No thresholds, hash expectations, selection rules or waver rules were changed.
-The failing contracts tests remain visible; the complete suite is not green.
+The full suite at `ef58864` failed. [`618a57a`](https://github.com/scsar/behind-the-curtain/commit/618a57a)
+resolved the two contract failures. [`94eb2d4`](https://github.com/scsar/behind-the-curtain/commit/94eb2d4)
+removed the sweep test's dependency on a specific failure line.
