@@ -173,15 +173,15 @@ namespace BehindTheCurtain.Core
                 var human = Nearest(c, Human);
                 if (human == null) return (c.Agent.Position, null);
                 double distance = Distance(c.Agent.Position, human.Position);
-                if (c.Agent.Role == TargetRole.Healer && c.Blackboard.GetReservation("intercept:" + c.Agent.Id.Value, c.Tick).Success)
+                if (c.Blackboard.GetReservation("intercept:" + c.Agent.Id.Value, c.Tick).Success)
                 {
                     if (distance >= settings.KeepMin && distance <= settings.KeepMax) return (c.Agent.Position, human.Id);
                     var radial = Direction(human.Position, c.Agent.Position, new Vec2(0, -1));
                     double boundary = distance < settings.KeepMin ? settings.KeepMin : settings.KeepMax;
                     return (new Vec2(human.Position.X + radial.X * boundary, human.Position.Z + radial.Z * boundary), human.Id);
                 }
-                var guard = Nearest(c, a => a.Side == Side.Puppets && a.Role == TargetRole.Guard
-                    && !a.Id.Equals(c.Agent.Id));
+                var guard = Nearest(c, a => a.Side == Side.Puppets
+                    && !a.Id.Equals(c.Agent.Id) && c.World.GetLoadout(a.Id).Value.HasCapability(CapabilityTag.Protect));
                 var direction = Direction(human.Position, guard?.Position ?? c.Agent.Position, new Vec2(0, -1));
                 // Escape radially first; crossing the threat to reach a guard is never safe.
                 if (distance < settings.KeepMin)
@@ -189,7 +189,7 @@ namespace BehindTheCurtain.Core
                 var radialDirection = Direction(human.Position, c.Agent.Position, new Vec2(0, -1));
                 double alignment = radialDirection.X * direction.X + radialDirection.Z * direction.Z;
                 if (distance >= settings.KeepMin && distance <= settings.KeepMax
-                    && (guard == null || (c.Agent.Role == TargetRole.Healer
+                    && (guard == null || (c.World.GetLoadout(c.Agent.Id).Value.HasCapability(CapabilityTag.Heal)
                         && alignment >= Math.Cos(settings.KeepAlignTolerance * Math.PI / 180))))
                     return (c.Agent.Position, human.Id);
                 double radius = distance < settings.KeepMin ? settings.KeepMin :
@@ -286,7 +286,8 @@ namespace BehindTheCurtain.Core
             if (protectedHealer.HasValue && c.World.IsParticipating(protectedHealer.Value))
                 return c.World.Get(protectedHealer.Value).Value;
             protectedHealer = null;
-            return Nearest(c, a => a.Side == Side.Puppets && a.Role == TargetRole.Healer);
+            return Nearest(c, a => a.Side == Side.Puppets && !a.Id.Equals(c.Agent.Id)
+                && c.World.GetLoadout(a.Id).Value.HasCapability(CapabilityTag.Heal));
         }
         private static AgentState? Nearest(UtilityContext c, Func<AgentState, bool> predicate)
         {
