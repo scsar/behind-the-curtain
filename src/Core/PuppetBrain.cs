@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BehindTheCurtain.Core
 {
@@ -114,6 +115,9 @@ namespace BehindTheCurtain.Core
                 var agent = world.Get(puppet.Id).Value;
                 var context = new UtilityContext(world, agent, world.GetBlackboard(Side.Puppets).Value, tick);
                 puppet.Actions.PrepareTargets(context, pressure);
+                if (evaluate)
+                    puppet.Actions.ContinuingProtectiveAttack = prior?.Selection.ActionId == ActionIds.Attack
+                        && prior.Selection.Scores.Any(s => s.ActionId == ActionIds.Attack && s.InheritedRoleScore > 0);
                 var selected = evaluate ? puppet.Selector.Select(tick)
                     : AiResult<UtilitySelection>.Ok(new UtilitySelection(decisions[puppet.Id].Selection.ActionId,
                         decisions[puppet.Id].Selection.EvaluatedAtTick, false, decisions[puppet.Id].Selection.Scores));

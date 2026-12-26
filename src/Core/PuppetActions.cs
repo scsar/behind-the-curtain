@@ -80,13 +80,17 @@ namespace BehindTheCurtain.Core
             return nearest == null ? 0 : AiNumber.Clamp(1 - Distance(c.Agent.Position, nearest.Position) / settings.SpreadDistance);
         }
 
+        internal bool ContinuingProtectiveAttack { get; set; }
+
         private bool ProtectiveAttack(UtilityContext c)
         {
             var healer = Healer(c);
             var threat = Threat(c, TargetFactIds.HealerThreat);
             return healer != null && !healer.Id.Equals(c.Agent.Id) && threat != null
                 && AttackTarget(c) != null
-                && Distance(threat.Position, healer.Position) >= Distance(c.Agent.Position, healer.Position);
+                && (Distance(threat.Position, healer.Position) >= Distance(c.Agent.Position, healer.Position)
+                    || (ContinuingProtectiveAttack && Distance(c.Agent.Position, threat.Position)
+                        <= c.World.GetAttackRange(c.Agent.Id, settings).Value));
         }
 
         private double InterceptSuitability(UtilityContext c, bool inherit)

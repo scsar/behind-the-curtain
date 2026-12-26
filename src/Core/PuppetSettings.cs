@@ -80,7 +80,7 @@ namespace BehindTheCurtain.Core
                     [ActionIds.Harass] = role == TargetRole.Attacker ? harassWeight : 0,
                     [ActionIds.Waver] = 0,
                     [ActionIds.Pressure] = 0,
-                    [ActionIds.Approach] = role == TargetRole.Healer ? 0 : approachWeight,
+                    [ActionIds.Approach] = role == TargetRole.Healer ? approachWeight * RoleUnlockScale : approachWeight,
                     [ActionIds.Attack] = role == TargetRole.Healer ? attackWeight * RoleUnlockScale : attackWeight,
                     [ActionIds.Hold] = role == TargetRole.Attacker ? 0 : holdWeight * guardHoldScale,
                     [ActionIds.Intercept] = role == TargetRole.Guard ? interceptWeight : interceptWeight * RoleUnlockScale,
