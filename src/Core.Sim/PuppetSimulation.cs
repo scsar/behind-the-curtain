@@ -313,8 +313,9 @@ public static class PuppetSimulation
                     if (wasActive)
                     {
                         result.Switches[id].Add(tick);
-                        double newDistance = Distance(a.Position, targetPosition);
-                        double previousDistance = Distance(a.Position, duo ? TargetPosition(before[i]) : player);
+                        // The brain chose from the position before this tick's step.
+                        double newDistance = Distance(before[i].Position, targetPosition);
+                        double previousDistance = Distance(before[i].Position, duo ? TargetPosition(before[i]) : player);
                         bool boundary = IsAttackRangeBoundary(before[i].CurrentAction, a.CurrentAction,
                             newDistance, previousDistance, world.GetAttackRange(a.Id, settings).Value);
                         RecordOscillationSwitch(result, id,

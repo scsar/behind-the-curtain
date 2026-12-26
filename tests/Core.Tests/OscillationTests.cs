@@ -41,6 +41,23 @@ public class OscillationTests
     }
 
     [Theory]
+    [InlineData(3)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(12)]
+    [InlineData(16)]
+    [InlineData(18)]
+    public void LeavingAnAttackBecauseTheTargetWalkedOutOfRangeIsNotOscillation(int seed)
+    {
+        var r = PuppetSimulation.Run("healer", "bold", (ulong)seed);
+        // Decided at 2.01 m; the guard's first intercept step brings it back inside the 2 m range.
+        Assert.Contains(122, r.Switches[11]);
+        Assert.DoesNotContain(r.OscillationSwitches[11], c => c.Tick == 122);
+        Assert.Empty(PuppetSweep.ContractViolations(r, new PuppetScenarioSettings()));
+    }
+
+    [Theory]
     [InlineData(10)]
     [InlineData(15)]
     [InlineData(20)]
