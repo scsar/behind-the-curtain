@@ -560,6 +560,10 @@ T10 시뮬레이션에서 발견한 것: 기본값(Decay 0.5, 임계값 0.5)에�
   ```
 
 - [ ] **T16b-3c-0b Healer의 다가가기 + 보호 공격·막아서기 교대 경계 (Core, fix)** — T16b-3c-0 뒤. Healer의 다가가기 칸(approachWeight × RoleUnlockScale)을 열고, 그때 드러나는 Guard의 보호 공격 상속 ↔ 막아서기 진동을 고친다. 재현: 시나리오 healer, stress tension, 결 bold, seed 1, Guard 11. 사전 실험의 tick 102~172 점수 추적(`_claude/2026-12-09_t16b-3c-0-command/reports/2026-12-09_codex-precheck.md` "후속: 원인 칸 분리")을 명령에 옮겨 적는다. 명령 쓰기 전에 3b-1f의 실패(뒤집히는 지점만 옮긴 여유 구간 해법)를 다시 읽는다.
+  실행 전 대조(2026-12-26, 임시 복제본, 시드 20 × 결 6 × stress 3 × 시나리오 9 × 장비 2 = 6480): 진동 위반이 현재 60, 다가가기만 열면 27, "보호 공격은 시작할 때만 위치 조건을 보고 위협자가 사거리 안이면 이어간다"를 더하면 7. 기대 해시 변화 없음, 막아서기 within1m 95.7 → 95.5%. 남은 7은 bold/none/healer(seed 1 아님, 3초에 4회)로 계약 테스트 밖이라 이 run에서 고치지 않는다. 다른 개체의 예약까지 무시하는 변형은 이득이 없거나 해시가 바뀌어 뺐다. 명령과 합격 검사: `docs/runs/T16b-3c-0b.md`.
+  ```powershell
+  jevcode plan check docs/runs/T16b-3c-0b.md
+  ```
 
 ## 참고
 
