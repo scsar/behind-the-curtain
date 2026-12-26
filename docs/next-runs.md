@@ -553,13 +553,17 @@ T10 시뮬레이션에서 발견한 것: 기본값(Decay 0.5, 임계값 0.5)에�
   jevcode run --tag retry --prompt-file docs/runs/U10r.md
   ```
 
-- [ ] **T16b-3c-0 역할 잠금 풀기: 회복에 닿는 것 (Core)** — 결정(2026-11-08): 범위는 회복에 닿는 것만, 푸는 값은 다른 배역의 1/4(RoleUnlockScale 0.25, 임의값), U11(카운터 → 장력)은 회복 뒤 끌림 작업과 함께. 풀 것: Healer의 공격, Guard가 아닌 배역의 막아서기(Healer의 다가가기는 실행 전 대조 뒤 T16b-3c-0b로 옮김)(Protect 능력 검사는 그대로), 보호 대상을 Heal 능력으로, 거리 유지의 배역 이름 분기 3곳. 그대로 둘 것: 다른 배역의 거리 유지 0(풀면 0.3 > Attacker 다가가기 0.2라 공격수가 물러남), 측면 돌기·견제·포위·자리 지키기·흩어지기의 0(행동 다양성 작업 때), Guard 배역의 pressure 대체 규칙(배역 계약의 정상 규칙).
+- [x] **T16b-3c-0 역할 잠금 풀기: 회복에 닿는 것 (Core)** — `a497ff7`, 합격 테스트 `19cf5b8`, PR #1 병합 `902432e`(run `20261226-163259-2bed`, jevcode 계획 흐름으로 처음 실행: 계획 비판·AI 리뷰 Claude, 구현 Codex). 755 통과, 해시 불변, `--sweep` baseline contracts27 = 0, Unity 컴파일 정상. Play(seed 1, 3000틱, 플레이어 공격·카운터 입력 없음)에서 병합 전후의 행동·위치가 같음. Healer 옆에 붙어도 attack 0.189 < keepDistance 약 1.3이라 풀린 행동이 선택되는 장면은 Play에서 보지 못함(선택은 단위 테스트로 확인). 원래 설명: 결정(2026-11-08): 범위는 회복에 닿는 것만, 푸는 값은 다른 배역의 1/4(RoleUnlockScale 0.25, 임의값), U11(카운터 → 장력)은 회복 뒤 끌림 작업과 함께. 풀 것: Healer의 공격, Guard가 아닌 배역의 막아서기(Healer의 다가가기는 실행 전 대조 뒤 T16b-3c-0b로 옮김)(Protect 능력 검사는 그대로), 보호 대상을 Heal 능력으로, 거리 유지의 배역 이름 분기 3곳. 그대로 둘 것: 다른 배역의 거리 유지 0(풀면 0.3 > Attacker 다가가기 0.2라 공격수가 물러남), 측면 돌기·견제·포위·자리 지키기·흩어지기의 0(행동 다양성 작업 때), Guard 배역의 pressure 대체 규칙(배역 계약의 정상 규칙).
   실행 전 대조(2026-12-09, Codex 반박 검토 + 임시 worktree 사전 실험): Healer의 다가가기 칸만 열어도 `PresetsPassUnchangedContracts27(bold)`가 실패(bold/tension/healer, Guard 11 진동 5 > 3). Healer가 흩어지는 대신 다가가 위치가 바뀌고, Guard 11이 보호 공격 상속 ↔ 막아서기를 오가다 tick 162에 waver 0.60 > attack 0.34. T16b-3b-1f/1r과 같은 계열. 세 칸(Healer 공격, Attacker·Healer 막아서기)만 열면 722 통과·해시 불변 → **다가가기는 빼고 T16b-3c-0b로**. 명령 보강: 범위(src/Core·tests만), 네 → 세 칸, 생성자 서명 보존·범위 0~1, 보호 대상 조회에서 자신 제외, 의도는 풀린 값에 곱함, 192행은 Heal 능력, noprotect 해시 변화 예고, 바뀌는 기존 코드 4곳(상속, ResolveHarass, DecisionCause, 붐빔), 테스트 (b)~(e) 장면 지정. 보고서: `_claude/2026-12-09_t16b-3c-0-command/reports/`(git 밖).
   ```powershell
   jevcode run --tag feature --prompt-file docs/runs/T16b-3c-0.md
   ```
 
-- [ ] **T16b-3c-0b Healer의 다가가기 + 보호 공격·막아서기 교대 경계 (Core, fix)** — T16b-3c-0 뒤. Healer의 다가가기 칸(approachWeight × RoleUnlockScale)을 열고, 그때 드러나는 Guard의 보호 공격 상속 ↔ 막아서기 진동을 고친다. 재현: 시나리오 healer, stress tension, 결 bold, seed 1, Guard 11. 사전 실험의 tick 102~172 점수 추적(`_claude/2026-12-09_t16b-3c-0-command/reports/2026-12-09_codex-precheck.md` "후속: 원인 칸 분리")을 명령에 옮겨 적는다. 명령 쓰기 전에 3b-1f의 실패(뒤집히는 지점만 옮긴 여유 구간 해법)를 다시 읽는다.
+- [x] **T16b-3c-0b Healer의 다가가기 + 보호 공격·막아서기 교대 경계 (Core, fix)** — `2105d01`(run `20261226-175910-6c23`, 비판·AI 리뷰 Claude, 구현 Codex). 767 통과, 해시 불변, `--sweep` contracts27 = 0, 시드 20개 비교에서 진동 위반 60 → 7(남은 7은 아래 대조 참고). Unity 컴파일 정상. Play(seed 1, 3000틱) 2회 오류 없음: 플레이어가 공격하지 않으면 변경 전과 행동·위치가 같고, Healer를 치면 다음 전투에서 Guard가 위치 조건 없이 공격을 이어감(판단 5회). Healer의 다가가기는 점수 최고 0.052로 Play에서 한 번도 선택되지 않음. 원래 설명: T16b-3c-0 뒤. Healer의 다가가기 칸(approachWeight × RoleUnlockScale)을 열고, 그때 드러나는 Guard의 보호 공격 상속 ↔ 막아서기 진동을 고친다. 재현: 시나리오 healer, stress tension, 결 bold, seed 1, Guard 11. 사전 실험의 tick 102~172 점수 추적(`_claude/2026-12-09_t16b-3c-0-command/reports/2026-12-09_codex-precheck.md` "후속: 원인 칸 분리")을 명령에 옮겨 적는다. 명령 쓰기 전에 3b-1f의 실패(뒤집히는 지점만 옮긴 여유 구간 해법)를 다시 읽는다.
+  실행 전 대조(2026-12-26, 임시 복제본, 시드 20 × 결 6 × stress 3 × 시나리오 9 × 장비 2 = 6480): 진동 위반이 현재 60, 다가가기만 열면 27, "보호 공격은 시작할 때만 위치 조건을 보고 위협자가 사거리 안이면 이어간다"를 더하면 7. 기대 해시 변화 없음, 막아서기 within1m 95.7 → 95.5%. 남은 7은 bold/none/healer(seed 1 아님, 3초에 4회)로 계약 테스트 밖이라 이 run에서 고치지 않는다. 다른 개체의 예약까지 무시하는 변형은 이득이 없거나 해시가 바뀌어 뺐다. 명령과 합격 검사: `docs/runs/T16b-3c-0b.md`.
+  ```powershell
+  jevcode plan check docs/runs/T16b-3c-0b.md
+  ```
 
 ## 참고
 

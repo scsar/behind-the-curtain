@@ -74,7 +74,7 @@ public sealed class RoleUnlockTests(ITestOutputHelper output)
     [InlineData(-1)]
     [InlineData(0)]
     [InlineData(1)]
-    public void HealerAttacksThroughExactRangeWithoutApproaching(int offset)
+    public void HealerAttacksThroughExactRangeAndApproachesBeyondIt(int offset)
     {
         var weights = new Dictionary<TargetRole, IReadOnlyDictionary<string, double>>
         {
@@ -87,7 +87,8 @@ public sealed class RoleUnlockTests(ITestOutputHelper output)
         if (offset > 0)
         {
             Assert.Equal(0, Score(decision, ActionIds.Attack).Score);
-            Assert.Equal(0, Score(decision, ActionIds.Approach).Score);
+            Assert.True(Score(decision, ActionIds.Approach).Score > 0);
+            Assert.Equal(ActionIds.Approach, decision.Selection.ActionId);
             return;
         }
         Assert.Equal(ActionIds.Attack, decision.Selection.ActionId);

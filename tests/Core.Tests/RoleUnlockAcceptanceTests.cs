@@ -74,7 +74,7 @@ public sealed class RoleUnlockAcceptanceTests
             [ActionIds.Hold] = role == TargetRole.Attacker ? 0 : settings.HoldWeight * settings.GuardHoldScale,
             [ActionIds.Spread] = role == TargetRole.Guard ? 0 : settings.SpreadWeight,
             [ActionIds.KeepDistance] = role == TargetRole.Healer ? settings.KeepDistanceWeight : 0,
-            [ActionIds.Approach] = role == TargetRole.Healer ? 0 : settings.ApproachWeight
+            [ActionIds.Approach] = role == TargetRole.Healer ? settings.ApproachWeight * settings.RoleUnlockScale : settings.ApproachWeight
         };
         if (role != TargetRole.Healer) expected.Add(ActionIds.Attack, settings.AttackWeight);
         if (role == TargetRole.Guard) expected.Add(ActionIds.Intercept, settings.InterceptWeight);
