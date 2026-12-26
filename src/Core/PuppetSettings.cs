@@ -6,6 +6,9 @@ namespace BehindTheCurtain.Core
     /// <summary>Provisional, arbitrarily chosen distances, speeds and utility tuning for T15; reevaluation interval: S2 탐색 + U7 Play, 2026-11-08.</summary>
     public sealed class PuppetSettings
     {
+        // Arbitrary starting priority for actions outside the role contract.
+        private const double DefaultRoleUnlockScale = 0.25;
+
         public PuppetSettings(double interceptDistance = 1.5, double spreadDistance = 3,
             double attackRange = 2, double moveSpeed = 3, double arenaHalfSize = 10,
             int ticksPerSecond = 30, double distanceScale = 10, double approachWeight = 0.2,
@@ -20,8 +23,9 @@ namespace BehindTheCurtain.Core
             double midAttackRange = 3.5, double rangedAttackRange = 8, double interceptStandOff = 1.0,
             double interceptHoldTolerance = 0.3, double interceptClearance = 1.0,
             double interceptWaypointTolerance = 0.2, double targetDistanceScale = 4, int pressCap = 2,
-            double crowdPenalty = 0.3, double targetSwitchMargin = 1.3, int targetMinHoldTicks = 30, double holdEntryMargin = 0.5)
-            : this(new BasicActionSettings(), interceptDistance, spreadDistance, attackRange, moveSpeed, arenaHalfSize, ticksPerSecond, distanceScale, approachWeight, interceptWeight, spreadWeight, holdWeight, attackWeight, interceptPositionFloor, persistenceBonus, threatRadius, keepMin, keepMax, weightJitter, reevaluationIntervalTicks, keepDistanceWeight, passiveInterceptScale, keepDistanceSpeed, attackArrivalMargin, guardRearOffset, guardHoldScale, roleWeights, individualThreatInterceptScale, midAttackRange, rangedAttackRange, interceptStandOff, interceptHoldTolerance, interceptClearance, interceptWaypointTolerance, targetDistanceScale, pressCap, crowdPenalty, targetSwitchMargin, targetMinHoldTicks, holdEntryMargin) { }
+            double crowdPenalty = 0.3, double targetSwitchMargin = 1.3, int targetMinHoldTicks = 30, double holdEntryMargin = 0.5,
+            double roleUnlockScale = DefaultRoleUnlockScale)
+            : this(new BasicActionSettings(), interceptDistance, spreadDistance, attackRange, moveSpeed, arenaHalfSize, ticksPerSecond, distanceScale, approachWeight, interceptWeight, spreadWeight, holdWeight, attackWeight, interceptPositionFloor, persistenceBonus, threatRadius, keepMin, keepMax, weightJitter, reevaluationIntervalTicks, keepDistanceWeight, passiveInterceptScale, keepDistanceSpeed, attackArrivalMargin, guardRearOffset, guardHoldScale, roleWeights, individualThreatInterceptScale, midAttackRange, rangedAttackRange, interceptStandOff, interceptHoldTolerance, interceptClearance, interceptWaypointTolerance, targetDistanceScale, pressCap, crowdPenalty, targetSwitchMargin, targetMinHoldTicks, holdEntryMargin, roleUnlockScale) { }
 
         public PuppetSettings(BasicActionSettings basicActions, double interceptDistance = 1.5, double spreadDistance = 3,
             double attackRange = 2, double moveSpeed = 3, double arenaHalfSize = 10,
@@ -37,9 +41,11 @@ namespace BehindTheCurtain.Core
             double midAttackRange = 3.5, double rangedAttackRange = 8, double interceptStandOff = 1.0,
             double interceptHoldTolerance = 0.3, double interceptClearance = 1.0,
             double interceptWaypointTolerance = 0.2, double targetDistanceScale = 4, int pressCap = 2,
-            double crowdPenalty = 0.3, double targetSwitchMargin = 1.3, int targetMinHoldTicks = 30, double holdEntryMargin = 0.5)
+            double crowdPenalty = 0.3, double targetSwitchMargin = 1.3, int targetMinHoldTicks = 30, double holdEntryMargin = 0.5,
+            double roleUnlockScale = DefaultRoleUnlockScale)
         {
             TargetDistanceScale = targetDistanceScale; PressCap = pressCap; CrowdPenalty = crowdPenalty;
+            RoleUnlockScale = roleUnlockScale;
             TargetSwitchMargin = targetSwitchMargin; TargetMinHoldTicks = targetMinHoldTicks;
             FlankAngle = basicActions?.FlankAngle ?? double.NaN; FlankRadius = basicActions?.FlankRadius ?? double.NaN;
             HarassMargin = basicActions?.HarassMargin ?? double.NaN;
@@ -75,9 +81,9 @@ namespace BehindTheCurtain.Core
                     [ActionIds.Waver] = 0,
                     [ActionIds.Pressure] = 0,
                     [ActionIds.Approach] = role == TargetRole.Healer ? 0 : approachWeight,
-                    [ActionIds.Attack] = role == TargetRole.Healer ? 0 : attackWeight,
+                    [ActionIds.Attack] = role == TargetRole.Healer ? attackWeight * RoleUnlockScale : attackWeight,
                     [ActionIds.Hold] = role == TargetRole.Attacker ? 0 : holdWeight * guardHoldScale,
-                    [ActionIds.Intercept] = role == TargetRole.Guard ? interceptWeight : 0,
+                    [ActionIds.Intercept] = role == TargetRole.Guard ? interceptWeight : interceptWeight * RoleUnlockScale,
                     [ActionIds.Spread] = role == TargetRole.Guard ? 0 : spreadWeight,
                     [ActionIds.KeepDistance] = role == TargetRole.Healer ? keepDistanceWeight : 0
                 };
@@ -88,6 +94,41 @@ namespace BehindTheCurtain.Core
             }
             RoleWeights = new ReadOnlyDictionary<TargetRole, IReadOnlyDictionary<string, double>>(tables);
         }
+        // Preserve both previous signatures for compiled callers.
+        public PuppetSettings(double interceptDistance, double spreadDistance,
+            double attackRange, double moveSpeed, double arenaHalfSize,
+            int ticksPerSecond, double distanceScale, double approachWeight,
+            double interceptWeight, double spreadWeight, double holdWeight,
+            double attackWeight, double interceptPositionFloor,
+            double persistenceBonus, double threatRadius, double keepMin,
+            double keepMax, double weightJitter, int reevaluationIntervalTicks,
+            double keepDistanceWeight, double passiveInterceptScale, double keepDistanceSpeed,
+            double attackArrivalMargin, double guardRearOffset,
+            double guardHoldScale,
+            IReadOnlyDictionary<TargetRole, IReadOnlyDictionary<string, double>>? roleWeights, double individualThreatInterceptScale,
+            double midAttackRange, double rangedAttackRange, double interceptStandOff,
+            double interceptHoldTolerance, double interceptClearance,
+            double interceptWaypointTolerance, double targetDistanceScale, int pressCap,
+            double crowdPenalty, double targetSwitchMargin, int targetMinHoldTicks, double holdEntryMargin)
+            : this(interceptDistance, spreadDistance, attackRange, moveSpeed, arenaHalfSize, ticksPerSecond, distanceScale, approachWeight, interceptWeight, spreadWeight, holdWeight, attackWeight, interceptPositionFloor, persistenceBonus, threatRadius, keepMin, keepMax, weightJitter, reevaluationIntervalTicks, keepDistanceWeight, passiveInterceptScale, keepDistanceSpeed, attackArrivalMargin, guardRearOffset, guardHoldScale, roleWeights, individualThreatInterceptScale, midAttackRange, rangedAttackRange, interceptStandOff, interceptHoldTolerance, interceptClearance, interceptWaypointTolerance, targetDistanceScale, pressCap, crowdPenalty, targetSwitchMargin, targetMinHoldTicks, holdEntryMargin, DefaultRoleUnlockScale) { }
+
+        public PuppetSettings(BasicActionSettings basicActions, double interceptDistance, double spreadDistance,
+            double attackRange, double moveSpeed, double arenaHalfSize,
+            int ticksPerSecond, double distanceScale, double approachWeight,
+            double interceptWeight, double spreadWeight, double holdWeight,
+            double attackWeight, double interceptPositionFloor,
+            double persistenceBonus, double threatRadius, double keepMin,
+            double keepMax, double weightJitter, int reevaluationIntervalTicks,
+            double keepDistanceWeight, double passiveInterceptScale, double keepDistanceSpeed,
+            double attackArrivalMargin, double guardRearOffset,
+            double guardHoldScale,
+            IReadOnlyDictionary<TargetRole, IReadOnlyDictionary<string, double>>? roleWeights, double individualThreatInterceptScale,
+            double midAttackRange, double rangedAttackRange, double interceptStandOff,
+            double interceptHoldTolerance, double interceptClearance,
+            double interceptWaypointTolerance, double targetDistanceScale, int pressCap,
+            double crowdPenalty, double targetSwitchMargin, int targetMinHoldTicks, double holdEntryMargin)
+            : this(basicActions, interceptDistance, spreadDistance, attackRange, moveSpeed, arenaHalfSize, ticksPerSecond, distanceScale, approachWeight, interceptWeight, spreadWeight, holdWeight, attackWeight, interceptPositionFloor, persistenceBonus, threatRadius, keepMin, keepMax, weightJitter, reevaluationIntervalTicks, keepDistanceWeight, passiveInterceptScale, keepDistanceSpeed, attackArrivalMargin, guardRearOffset, guardHoldScale, roleWeights, individualThreatInterceptScale, midAttackRange, rangedAttackRange, interceptStandOff, interceptHoldTolerance, interceptClearance, interceptWaypointTolerance, targetDistanceScale, pressCap, crowdPenalty, targetSwitchMargin, targetMinHoldTicks, holdEntryMargin, DefaultRoleUnlockScale) { }
+
         // Preserve the original constructor signature for compiled callers.
         public PuppetSettings(double interceptDistance, double spreadDistance,
             double attackRange, double moveSpeed, double arenaHalfSize,
@@ -177,6 +218,7 @@ namespace BehindTheCurtain.Core
         public double AttackArrivalMargin { get; }
         // Provisional, arbitrarily chosen hold entry hysteresis (metres).
         public double HoldEntryMargin { get; }
+        public double RoleUnlockScale { get; }
         public double ThreatRadius { get; }
         public double KeepMin { get; private set; }
         public double KeepMax { get; private set; }
@@ -222,6 +264,7 @@ namespace BehindTheCurtain.Core
         public double InterceptPositionFloor { get; }
         public double PersistenceBonus { get; }
         internal bool IsValid => TemperamentTuning != null && TemperamentTuning.IsValid && Positive(TargetDistanceScale) && PressCap > 0
+            && RoleUnlockScale >= 0 && RoleUnlockScale <= 1
             && Positive(CrowdPenalty) && CrowdPenalty <= 1 && Positive(TargetSwitchMargin)
             && TargetSwitchMargin >= 1 && TargetMinHoldTicks >= 0 && AiNumber.Weight(ApproachNonMeleeScale)
             && AiNumber.Weight(KeepAlignTolerance) && KeepAlignTolerance <= 180 && Positive(FlankAngle) && FlankAngle <= 180 && Positive(FlankRadius)
